@@ -16,7 +16,9 @@ LAWYER_JID = "521771234567@s.whatsapp.net"
 FOREIGN = "521700000000@s.whatsapp.net"
 
 
-@override_settings(WEBHOOK_SECRET=SECRET, GOWA_DEVICE_A=DEVICE_A, LAWYER_JID=LAWYER_JID)
+@override_settings(
+    WEBHOOK_SECRET=SECRET, ASSISTANT_NUMBER=DEVICE_A, GOWA_DEVICE_A=DEVICE_A, LAWYER_JID=LAWYER_JID
+)
 class ContactCardTests(TestCase):
     """A forwarded contact card reaches the same client card as a typed number (PLAN §6.2)."""
 

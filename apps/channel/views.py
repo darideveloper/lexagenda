@@ -23,8 +23,10 @@ VCARD_WAID = re.compile(r"waid=(\d+)")
 VCARD_TEL = re.compile(r"^TEL[^:]*:(.+)$", re.MULTILINE)
 
 
-def _ok(status):
+def _ok(status, **detail):
     # Every answer is 200: a non-200 makes gowa retry and duplicate the conversation.
+    extra = " (" + ", ".join(f"{k} {v}" for k, v in detail.items()) + ")" if detail else ""
+    logger.info("gowa webhook: %s%s", status, extra)
     return JsonResponse({"status": status})
 
 
@@ -62,12 +64,12 @@ def _handle(request):
         return _queue_media(event, media)
     device_id, wamid, jid, text = message
 
-    if device_id != settings.GOWA_DEVICE_A:
-        return _ok("device ignored")
+    if device_id != settings.ASSISTANT_NUMBER:
+        return _ok("device ignored", got=device_id, expected=settings.ASSISTANT_NUMBER)
     if Message.objects.filter(wamid=wamid).exists():
         return _ok("duplicate")
     if jid != settings.LAWYER_JID:
-        return _ok("foreign jid")
+        return _ok("foreign jid", got=jid, expected=settings.LAWYER_JID)
 
     thread, _ = Thread.objects.get_or_create(channel="control", jid=jid)
     stored, created = Message.objects.get_or_create(
@@ -134,12 +136,12 @@ def _lawyer_media(event):
 
 def _queue_media(event, media):
     device_id, wamid, jid, kind, ref, mime, filename = media
-    if device_id != settings.GOWA_DEVICE_A:
-        return _ok("device ignored")
+    if device_id != settings.ASSISTANT_NUMBER:
+        return _ok("device ignored", got=device_id, expected=settings.ASSISTANT_NUMBER)
     if Message.objects.filter(wamid=wamid).exists():
         return _ok("duplicate")
     if jid != settings.LAWYER_JID:
-        return _ok("foreign jid")
+        return _ok("foreign jid", got=jid, expected=settings.LAWYER_JID)
 
     thread, _ = Thread.objects.get_or_create(channel="control", jid=jid)
     stored, created = Message.objects.get_or_create(
@@ -197,15 +199,15 @@ def _contact_card(event):
 def _handle_contact(event, card):
     """The card is a write the lawyer already made by forwarding: propose it and answer."""
     data = event["payload"]
-    if event.get("device_id", "") != settings.GOWA_DEVICE_A:
-        return _ok("device ignored")
+    if event.get("device_id", "") != settings.ASSISTANT_NUMBER:
+        return _ok("device ignored", got=event.get("device_id", ""), expected=settings.ASSISTANT_NUMBER)
     wamid = data.get("id")
     if not wamid:
         return _ok("ignored")
     if Message.objects.filter(wamid=wamid).exists():
         return _ok("duplicate")
     if data.get("from", "") != settings.LAWYER_JID:
-        return _ok("foreign jid")
+        return _ok("foreign jid", got=data.get("from", ""), expected=settings.LAWYER_JID)
 
     thread, _ = Thread.objects.get_or_create(channel="control", jid=settings.LAWYER_JID)
     name, phone = card

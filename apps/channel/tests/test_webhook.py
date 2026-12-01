@@ -18,6 +18,7 @@ LAWYER_JID = "521771234567@s.whatsapp.net"
 
 @override_settings(
     WEBHOOK_SECRET=SECRET,
+    ASSISTANT_NUMBER=DEVICE_A,
     GOWA_DEVICE_A=DEVICE_A,
     LAWYER_JID=LAWYER_JID,
 )
@@ -62,6 +63,13 @@ class WebhookTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Message.objects.count(), 0)
         self.assertEqual(Job.objects.count(), 0)
+
+    @override_settings(GOWA_DEVICE_A="org_1", ASSISTANT_NUMBER=DEVICE_A)
+    def test_inbound_matches_the_account_jid_not_the_device_record(self):
+        """gowa sends the account JID as device_id, while sending needs the record id."""
+        self.post(self.event())
+
+        self.assertEqual(Message.objects.count(), 1)
 
     def test_device_b_is_dropped(self):
         response = self.post(
@@ -120,6 +128,21 @@ class WebhookTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Message.objects.count(), 1)
         self.assertEqual(Job.objects.count(), 1)
+
+    def test_every_drop_names_its_reason(self):
+        """A dropped event must leave a line naming why: gowa discards the 200 body."""
+        foreign = "521700000000@s.whatsapp.net"
+        with self.assertLogs("apps.channel.views", level="INFO") as logs:
+            self.post(self.event(), secret="otro")
+            self.post(
+                {"event": "message", "device_id": "device-b", "payload": self.event()["payload"]}
+            )
+            self.post(self.event(**{"from": foreign, "chat_id": foreign}))
+
+        text = "\n".join(logs.output)
+        self.assertIn("bad signature", text)
+        self.assertIn("device ignored (got device-b", text)
+        self.assertIn("foreign jid", text)
 
     def test_invalid_json_is_200(self):
         body = b"{nope"

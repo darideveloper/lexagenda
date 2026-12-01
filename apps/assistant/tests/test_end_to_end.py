@@ -19,7 +19,9 @@ LAWYER_JID = "521771234567@s.whatsapp.net"
 REPLY = "Hoy tiene una visita a las 09:30."
 
 
-@override_settings(WEBHOOK_SECRET=SECRET, GOWA_DEVICE_A=DEVICE_A, LAWYER_JID=LAWYER_JID)
+@override_settings(
+    WEBHOOK_SECRET=SECRET, ASSISTANT_NUMBER=DEVICE_A, GOWA_DEVICE_A=DEVICE_A, LAWYER_JID=LAWYER_JID
+)
 class WalkingSkeletonEndToEndTests(TestCase):
     """One WhatsApp text in, one agent reply out, through every real join."""
 

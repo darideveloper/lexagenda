@@ -4,8 +4,10 @@
 
 `POST /webhooks/gowa` verifica `X-Hub-Signature-256` (HMAC-SHA256 sobre el cuerpo crudo),
 descarta lo que no es un evento `message`, los mensajes propios, grupos y estados, los medios,
-el device distinto de `GOWA_DEVICE_A` y los JIDs distintos de `LAWYER_JID`, deduplica por wamid
-y siempre responde 200. Persiste `Message` (rol `user`) y un `Job(kind=inbound)`.
+el evento cuyo `device_id` —el JID de la cuenta— no es `ASSISTANT_NUMBER` y los JIDs distintos de
+`LAWYER_JID`, deduplica por wamid y siempre responde 200 dejando en el log el motivo de cada
+descarte. `GOWA_DEVICE_A` y `GOWA_DEVICE_B` identifican el dispositivo sólo al enviar. Persiste
+`Message` (rol `user`) y un `Job(kind=inbound)`.
 
 `manage.py work` reclama el Job con `select_for_update(skip_locked=True)`, corre el agente,
 envía la respuesta por gowa (device A) y sella `Message.replied_at`; un mensaje ya respondido

@@ -76,6 +76,14 @@ STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "/login/"
 
+# Drop reasons must reach the console: gowa throws away the 200 body (local pilot, p4).
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {"apps": {"level": "INFO", "handlers": ["console"]}},
+}
+
 # Read once at boot; a broken file must stop the container, not fail silently.
 CONFIG_PATH = os.environ.get("LEXAGENDA_CONFIG", BASE_DIR / "config.yaml")
 CONFIG = load_config(CONFIG_PATH)
